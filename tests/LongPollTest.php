@@ -33,7 +33,22 @@ final class LongPollTest extends TestCase
         ]);
 
         self::assertSame('hi', $update->object()['message']['text']);
+        self::assertSame('x', $update->eventId);
         self::assertSame(42, $update->groupId);
+    }
+
+    public function testUpdatePreservesFullHexEventId(): void
+    {
+        $hexA = '5d41402abc4b2a76b9719d911017c59200000001';
+        $hexB = '6e8f000000000000000000000000000000000002';
+
+        $updateA = Update::fromLongPoll(['type' => 'message_new', 'event_id' => $hexA, 'group_id' => 42, 'object' => []]);
+        $updateB = Update::fromLongPoll(['type' => 'message_new', 'event_id' => $hexB, 'group_id' => 42, 'object' => []]);
+        $missing = Update::fromLongPoll(['type' => 'message_new', 'group_id' => 42, 'object' => []]);
+
+        self::assertSame($hexA, $updateA->eventId);
+        self::assertSame($hexB, $updateB->eventId);
+        self::assertSame('', $missing->eventId);
     }
 
     public function testBotHandlesFullMessageFlow(): void
@@ -110,6 +125,6 @@ final class LongPollTest extends TestCase
         $updates = $client->wait();
 
         self::assertCount(1, $updates);
-        self::assertSame(0, $updates[0]->eventId); // событие 'old' выброшено, 'new' не содержит числового event_id
+        self::assertSame('new', $updates[0]->eventId); // событие 'old' выброшено, 'new' сохраняется целиком
     }
 }

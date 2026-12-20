@@ -42,14 +42,14 @@ final class LongPollRunnerTest extends TestCase
             throw new \RuntimeException('stop');
         });
 
-        self::assertSame([1, 3], $delivered);
+        self::assertSame(['1', '3'], $delivered);
     }
 
     public function testDedupIsAskedForEveryUpdateInOrder(): void
     {
         $longPoll = new StubLongPoll([[self::update(7), self::update(8)]]);
         $dedup = new class implements DedupInterface {
-            /** @var list<int> */
+            /** @var list<string> */
             public array $claimed = [];
 
             public function claim(Update $update): bool
@@ -77,7 +77,7 @@ final class LongPollRunnerTest extends TestCase
             // цикл остановлен из wait()
         }
 
-        self::assertSame([7, 8], $dedup->claimed);
+        self::assertSame(['7', '8'], $dedup->claimed);
         self::assertSame([], $seen, 'дубли не доходят до обработчика');
     }
 
@@ -113,7 +113,7 @@ final class LongPollRunnerTest extends TestCase
         }
 
         self::assertSame(['VK longpoll failed: 2'], $errors);
-        self::assertSame([1], $received, 'после ошибки цикл продолжился и получил апдейт');
+        self::assertSame(['1'], $received, 'после ошибки цикл продолжился и получил апдейт');
         self::assertSame(1, $batchesSeen);
     }
 

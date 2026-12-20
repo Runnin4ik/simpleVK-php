@@ -17,7 +17,8 @@ readonly class Update
      */
     final public function __construct(
         public UpdateType $type,
-        public int $eventId,
+        /** Идентификатор события VK (в LongPoll/Callback — hex-строка). */
+        public string $eventId,
         /** ID группы, из которой пришло событие. */
         public int $groupId,
         public array $raw,
@@ -30,9 +31,16 @@ readonly class Update
      */
     public static function fromLongPoll(array $raw): self
     {
+        $rawEventId = $raw['event_id'] ?? '';
+        $eventId = match (true) {
+            \is_string($rawEventId) => \trim($rawEventId),
+            \is_int($rawEventId) => (string) $rawEventId,
+            default => '',
+        };
+
         return new static(
             type: UpdateType::fromString(\is_string($raw['type'] ?? null) ? $raw['type'] : 'unknown'),
-            eventId: (int) ($raw['event_id'] ?? 0),
+            eventId: $eventId,
             groupId: (int) ($raw['group_id'] ?? 0),
             raw: $raw,
         );

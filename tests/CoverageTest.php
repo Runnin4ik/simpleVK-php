@@ -208,16 +208,42 @@ final class CoverageTest extends TestCase
 
     public function testLongPollFailedOneAdvancesTs(): void
     {
-        $client = $this->longPollWithResponses([
-            ['failed' => 1, 'ts' => 55],
-            ['ts' => 56, 'updates' => [['type' => 'group_join', 'group_id' => 42]]],
+        $requestedUrls = [];
+        $fake = new FakeTransport([
+            'groups.getLongPollServer' => ['key' => 'k', 'server' => 'https://lp', 'ts' => 1],
         ]);
+        $config = ClientConfig::create('T', 42);
+        $client = new class($config, new ApiClient($config, $fake), $requestedUrls) extends LongPollClient {
+            /** @var list<array<string, mixed>> */
+            public array $queue = [
+                ['failed' => 1, 'ts' => 55],
+                ['ts' => 56, 'updates' => [['type' => 'group_join', 'group_id' => 42]]],
+            ];
 
-        // failed=1 → первый wait() пуст (сессия пересоздаётся), второй читает следующее событие
+            /** @param list<string> $requestedUrls */
+            public function __construct(ClientConfig $config, ApiClient $api, private array &$requestedUrls)
+            {
+                parent::__construct($config, $api);
+            }
+
+            protected function httpGet(string $url): string|false
+            {
+                $this->requestedUrls[] = $url;
+
+                return $this->queue === [] ? false : \json_encode(\array_shift($this->queue));
+            }
+        };
+
+        // failed=1 → первый wait() пуст, сервер не пересоздаётся, второй идёт сразу с ts=55
         self::assertSame([], $client->wait());
         $second = $client->wait();
         self::assertCount(1, $second);
         self::assertSame(UpdateType::GroupJoin, $second[0]->type);
+        self::assertStringContainsString('ts=55', $requestedUrls[1]);
+        self::assertCount(
+            1,
+            \array_filter($fake->calls, static fn(array $call): bool => $call['method'] === 'groups.getLongPollServer'),
+        );
     }
 
     public function testLongPollFailedTwoResetsSession(): void

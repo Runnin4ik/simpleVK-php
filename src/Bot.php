@@ -120,7 +120,7 @@ final class Bot
     {
         $dto = $update instanceof Update ? $update : Update::fromLongPoll($update);
 
-        if ($this->config->cache !== null) {
+        if ($this->config->cache !== null && $dto->eventId !== '' && $dto->eventId !== '0') {
             $dedupKey = 'svk4_evt_' . $dto->groupId . '_' . $dto->eventId;
             try {
                 if ($this->config->cache->has($dedupKey)) {

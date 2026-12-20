@@ -50,8 +50,13 @@ class LongPollClient
 
         try {
             $response = $this->poll();
-        } catch (LongPollReset) {
-            $this->server = null; // сервер/ключ устарели — переинициализация на следующем wait()
+        } catch (LongPollReset $reset) {
+            if ($reset->ts !== null && $this->server !== null) {
+                // failed=1: история устарела, сервер и ключ остаются валидны — двигаем только ts.
+                $this->server['ts'] = $reset->ts;
+            } else {
+                $this->server = null; // сервер/ключ устарели — переинициализация на следующем wait()
+            }
 
             return [];
         }
@@ -79,8 +84,12 @@ class LongPollClient
             if ($this->server !== null && isset($response['ts'])) {
                 $this->server['ts'] = (int) $response['ts'];
             }
-        } catch (LongPollReset) {
-            $this->server = null;
+        } catch (LongPollReset $reset) {
+            if ($reset->ts !== null && $this->server !== null) {
+                $this->server['ts'] = $reset->ts;
+            } else {
+                $this->server = null;
+            }
         }
     }
 

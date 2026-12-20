@@ -184,6 +184,13 @@ final class DispatcherTest extends TestCase
         $bot->dispatch($raw); // дубль — отбрасывается
 
         self::assertTrue($arrayCache->has('svk4_evt_9_42'));
+
+        // Разные hex event_id с одинаковым числовым префиксом не должны конфликтовать.
+        $bot->dispatch(['type' => 'group_join', 'event_id' => '5d41402abc', 'group_id' => 9, 'object' => []]);
+        $bot->dispatch(['type' => 'group_join', 'event_id' => '5f99999def', 'group_id' => 9, 'object' => []]);
+        self::assertTrue($arrayCache->has('svk4_evt_9_5d41402abc'));
+        self::assertTrue($arrayCache->has('svk4_evt_9_5f99999def'));
+        self::assertFalse($arrayCache->has('svk4_evt_9_5'));
     }
 
     public function testWebhookConfirmationAndSecret(): void
